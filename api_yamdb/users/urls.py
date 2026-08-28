@@ -9,7 +9,7 @@ users_router = DefaultRouter()
 users_router.register('users', UserViewSet, basename='users')
 
 urlpatterns = [
-    path('auth/token/', get_jwt_token, name='token'),
-    path('auth/signup/', signup, name='signup'),
-    path('', include(users_router.urls)),
+    path('v1/auth/token/', get_jwt_token, name='token'),
+    path('v1/auth/signup/', signup, name='signup'),
+    path('v1/', include(users_router.urls)),
 ]
