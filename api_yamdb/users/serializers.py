@@ -3,6 +3,7 @@ from rest_framework import serializers
 from .models import User, Role
 
 
+# Регулярное выражение для проверки имени пользователя
 USERNAME_PATTERN = r'^[\w.@+-]+$'
 
 
@@ -22,7 +23,7 @@ class UserSerializer(serializers.ModelSerializer):
 class UserCreationSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['email', 'username', 'first_name', 'last_name', 'role']
+        fields = ['email', 'username', 'first_name', 'last_name']
         extra_kwargs = {
             'username': {'required': True},
             'email': {'required': True},
@@ -38,14 +39,12 @@ class UserCreationSerializer(serializers.ModelSerializer):
         return value
 
     def create(self, validated_data):
-        role = validated_data.pop('role', Role.USER)
-
         user = User.objects.create_user(
             email=validated_data['email'],
             username=validated_data['username'],
             first_name=validated_data.get('first_name', ''),
             last_name=validated_data.get('last_name', ''),
-            role=role,
+            role=Role.USER,
             is_active=False,
         )
         return user

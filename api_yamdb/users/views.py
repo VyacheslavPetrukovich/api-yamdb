@@ -50,33 +50,55 @@ class UserViewSet(viewsets.ModelViewSet):
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def signup(request):
+    username = request.data.get('username')
+    email = request.data.get('email')
+    if username:
+        user_by_username = User.objects.filter(username=username).first()
+        if user_by_username:
+            if user_by_username.email == email:
+                return Response(
+                    {
+                        'email': user_by_username.email,
+                        'username': user_by_username.username
+                    },
+                    status=status.HTTP_200_OK
+                )
+            else:
+                return Response(
+                    {'username': ['Такой username уже используется.']},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
     serializer = UserCreationSerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
+    if not serializer.is_valid():
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    username = serializer.validated_data['username']
-    email = serializer.validated_data['email']
+    validated_data = serializer.validated_data
 
-    user = User.objects.filter(username=username).first() or (
-        User.objects.filter(email=email).first()
+    existing_user_by_email = (
+        User.objects.filter(email=validated_data['email']).first()
     )
+    if existing_user_by_email:
+        return Response(
+            {'email': ['Этот email уже используется.']},
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
-    if user:
-        # Пользователь уже есть — возвращаем его данные со статусом 200
-        return Response({'email': user.email, 'username': user.username}, status=status.HTTP_200_OK)
-
-    # Если пользователя нет — создаем нового
     user = serializer.save()
 
     confirmation_code = default_token_generator.make_token(user)
     send_mail(
         'Confirmation code',
-        f'Your code {confirmation_code}',
+        f'Your code: {confirmation_code}',
         settings.DEFAULT_FROM_EMAIL,
         [user.email],
         fail_silently=False,
     )
 
-    return Response({'email': user.email, 'username': user.username})
+    return Response(
+        {'email': user.email, 'username': user.username},
+        status=status.HTTP_200_OK
+    )
 
 
 @api_view(['POST'])
