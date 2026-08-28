@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
+from django.conf import settings
 
 
 def validate_year(value):
@@ -35,6 +36,60 @@ class Title(models.Model):
         related_name='titles'
     )
     genre = models.ManyToManyField(Genre, related_name='titles')
+    rating = models.IntegerField(default=0)
 
     def __str__(self):
         return self.name
+
+
+class Review(models.Model):
+    """Модель отзыва на произведение"""
+
+    title = models.ForeignKey(
+        Title,
+        on_delete=models.CASCADE,
+        related_name='reviews'
+    )
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='reviews'
+    )
+    text = models.TextField()
+    score = models.PositiveSmallIntegerField()
+    pub_date = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['title', 'author'],
+                name='unique_review'
+            )
+        ]
+        ordering = ['-pub_date']
+
+    def __str__(self):
+        return f'{self.author} - {self.title}: {self.score}'
+
+
+class Comment(models.Model):
+    """Модель комментария к отзыву"""
+
+    review = models.ForeignKey(
+        Review,
+        on_delete=models.CASCADE,
+        related_name='comments'
+    )
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='comments'
+    )
+    text = models.TextField()
+    pub_date = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['pub_date']
+
+    def __str__(self):
+        return f'{self.author} -> {self.review}'
