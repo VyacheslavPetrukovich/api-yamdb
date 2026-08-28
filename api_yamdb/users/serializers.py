@@ -1,6 +1,9 @@
-from django.contrib.auth.tokens import default_token_generator
+import re
 from rest_framework import serializers
 from .models import User, Role
+
+
+USERNAME_PATTERN = r'^[\w.@+-]+$'
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -14,15 +17,12 @@ class UserSerializer(serializers.ModelSerializer):
             'email',
             'role'
         ]
-        extra_kwargs = {
-            'role': {'read_only': True},
-        }
 
 
 class UserCreationSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['email', 'username', 'first_name', 'last_name']
+        fields = ['email', 'username', 'first_name', 'last_name', 'role']
         extra_kwargs = {
             'username': {'required': True},
             'email': {'required': True},
@@ -31,22 +31,21 @@ class UserCreationSerializer(serializers.ModelSerializer):
     def validate_username(self, value):
         if value == 'me':
             raise serializers.ValidationError('Username "me" запрещён.')
-        return value
-
-    def validate_email(self, value):
-        if User.objects.filter(email=value).exists():
+        if not re.match(USERNAME_PATTERN, value):
             raise serializers.ValidationError(
-                'Такой email уже зарегистрирован.'
+                f'Username должен соответствовать паттерну {USERNAME_PATTERN}'
             )
         return value
 
     def create(self, validated_data):
+        role = validated_data.pop('role', Role.USER)
+
         user = User.objects.create_user(
             email=validated_data['email'],
             username=validated_data['username'],
             first_name=validated_data.get('first_name', ''),
             last_name=validated_data.get('last_name', ''),
-            role=Role.USER,
+            role=role,
             is_active=False,
         )
         return user
@@ -54,23 +53,4 @@ class UserCreationSerializer(serializers.ModelSerializer):
 
 class EmailConfirmationSerializer(serializers.Serializer):
     username = serializers.CharField(required=True)
-    token = serializers.CharField(required=True)
-
-    def validate(self, data):
-        username = data['username']
-        token = data['token']
-
-        try:
-            user = User.objects.get(username=username)
-        except User.DoesNotExist:
-            raise serializers.ValidationError(
-                {'username': 'Пользователь не найден.'}
-            )
-
-        if not default_token_generator.check_token(user, token):
-            raise serializers.ValidationError(
-                {'token': 'Недействительный или истёкший токен.'}
-            )
-
-        data['user'] = user
-        return data
+    confirmation_code = serializers.CharField(required=True)
