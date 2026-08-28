@@ -83,7 +83,7 @@ def signup(request):
             {'email': ['Этот email уже используется.']},
             status=status.HTTP_400_BAD_REQUEST
         )
-    
+
     user = serializer.save()
 
     confirmation_code = default_token_generator.make_token(user)
