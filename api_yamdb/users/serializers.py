@@ -6,7 +6,14 @@ from .models import User, Role
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['first_name', 'last_name', 'username', 'bio', 'email', 'role']
+        fields = [
+            'first_name',
+            'last_name',
+            'username',
+            'bio',
+            'email',
+            'role'
+        ]
         extra_kwargs = {
             'role': {'read_only': True},
         }
