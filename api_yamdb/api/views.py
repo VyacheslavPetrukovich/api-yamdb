@@ -3,7 +3,7 @@ from rest_framework import filters, mixins, viewsets
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from django.shortcuts import get_object_or_404
 
-from reviews.models import Category, Genre, Title, Review, Comment
+from reviews.models import Category, Genre, Title, Review
 from .filters import TitleFilter
 from .permissions import IsAdminOrReadOnly, IsAuthorOrModeratorOrAdmin
 from .serializers import (
@@ -54,7 +54,6 @@ class TitleViewSet(viewsets.ModelViewSet):
         return TitleReadSerializer
 
 
-
 class ReviewViewSet(viewsets.ModelViewSet):
     serializer_class = ReviewSerializer
     permission_classes = [
@@ -77,7 +76,6 @@ class CommentViewSet(viewsets.ModelViewSet):
     permission_classes = [
         IsAuthenticatedOrReadOnly, IsAuthorOrModeratorOrAdmin]
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
-
 
     def get_queryset(self):
         review_id = self.kwargs.get('review_id')
