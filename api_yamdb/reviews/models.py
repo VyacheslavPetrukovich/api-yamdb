@@ -36,7 +36,7 @@ class Title(models.Model):
         related_name='titles'
     )
     genre = models.ManyToManyField(Genre, related_name='titles')
-    rating = models.IntegerField(default=0)
+    rating = models.IntegerField(null=True, blank=True, default=None)
 
     def __str__(self):
         return self.name
