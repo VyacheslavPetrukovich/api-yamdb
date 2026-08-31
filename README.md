@@ -42,5 +42,5 @@
 
 **Авторы**
 - Бурков Андрей [Micro-Ice88](https://github.com/Micro-Ice88)
-- Голубятников Александр [AlexandrGolubyatnikov] (https://github.com/AlexandrGolubyatnikov)
-- Петрукович Вячеслав [VyacheslavPetrukovich] (https://github.com/VyacheslavPetrukovich)
+- Голубятников Александр [AlexandrGolubyatnikov](https://github.com/AlexandrGolubyatnikov)
+- Петрукович Вячеслав [VyacheslavPetrukovich](https://github.com/VyacheslavPetrukovich)
