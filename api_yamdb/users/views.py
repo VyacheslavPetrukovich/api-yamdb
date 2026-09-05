@@ -1,3 +1,4 @@
+from api.permissions import IsAdmin
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
@@ -9,7 +10,6 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken
 
-from api.permissions import IsAdmin
 from .models import User
 from .serializers import (EmailConfirmationSerializer, UserCreationSerializer,
                           UserSerializer)
@@ -30,6 +30,7 @@ class UserViewSet(viewsets.ModelViewSet):
         permission_classes=[permissions.IsAuthenticated]
     )
     def me(self, request):
+        """Профиль текущего пользователя."""
         if request.method == 'GET':
             serializer = UserSerializer(request.user)
             return Response(serializer.data)
@@ -47,15 +48,29 @@ class UserViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
 
+def _send_confirmation_code(user):
+    """Генерирует токен и отправляет письмо с кодом подтверждения."""
+    confirmation_code = default_token_generator.make_token(user)
+    send_mail(
+        'Confirmation code',
+        f'Your code: {confirmation_code}',
+        settings.DEFAULT_FROM_EMAIL,
+        [user.email],
+        fail_silently=False,
+    )
+
+
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def signup(request):
+    """Регистрация пользователя или повторная отправка кода подтверждения."""
     username = request.data.get('username')
     email = request.data.get('email')
     if username:
         user_by_username = User.objects.filter(username=username).first()
         if user_by_username:
             if user_by_username.email == email:
+                _send_confirmation_code(user_by_username)
                 return Response(
                     {
                         'email': user_by_username.email,
@@ -73,27 +88,9 @@ def signup(request):
     if not serializer.is_valid():
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    validated_data = serializer.validated_data
-
-    existing_user_by_email = (
-        User.objects.filter(email=validated_data['email']).first()
-    )
-    if existing_user_by_email:
-        return Response(
-            {'email': ['Этот email уже используется.']},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
     user = serializer.save()
 
-    confirmation_code = default_token_generator.make_token(user)
-    send_mail(
-        'Confirmation code',
-        f'Your code: {confirmation_code}',
-        settings.DEFAULT_FROM_EMAIL,
-        [user.email],
-        fail_silently=False,
-    )
+    _send_confirmation_code(user)
 
     return Response(
         {'email': user.email, 'username': user.username},
@@ -104,6 +101,7 @@ def signup(request):
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def get_jwt_token(request):
+    """Получение JWT-токена по коду подтверждения."""
     serializer = EmailConfirmationSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
 

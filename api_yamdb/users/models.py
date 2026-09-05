@@ -1,4 +1,6 @@
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.db import models
 
 
@@ -8,7 +10,29 @@ class Role(models.TextChoices):
     ADMIN = 'admin', 'Администратор'
 
 
+ROLE_MAX_LENGTH = max(len(role.value) for role in Role) + 10
+
+
+def validate_username_not_me(value):
+    if value.lower() == 'me':
+        raise ValidationError(
+            'Использовать имя me в качестве username запрещено.'
+        )
+
+
+username_validator = RegexValidator(
+    regex=r'^[\w.@+-]+$',
+    message='Username может содержать только буквы, цифры и символы @/./+/-/_',
+)
+
+
 class User(AbstractUser):
+    username = models.CharField(
+        verbose_name='Имя пользователя',
+        max_length=150,
+        unique=True,
+        validators=[username_validator, validate_username_not_me],
+    )
     email = models.EmailField(
         verbose_name='Электронная почта',
         unique=True,
@@ -21,7 +45,7 @@ class User(AbstractUser):
         verbose_name='Роль',
         choices=Role.choices,
         default=Role.USER,
-        max_length=20,
+        max_length=ROLE_MAX_LENGTH,
     )
     email_confirmed = models.BooleanField(
         verbose_name='Email подтверждён',
