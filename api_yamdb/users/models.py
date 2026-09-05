@@ -10,7 +10,7 @@ class Role(models.TextChoices):
     ADMIN = 'admin', 'Администратор'
 
 
-ROLE_MAX_LENGTH = max(len(role.value) for role in Role) + 10
+ROLE_MAX_LENGTH = max(len(r) for r in Role.values) + 10
 
 
 def validate_username_not_me(value):
