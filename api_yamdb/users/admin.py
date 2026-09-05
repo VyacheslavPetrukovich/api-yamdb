@@ -12,12 +12,14 @@ class UserAdmin(BaseUserAdmin):
     )
     search_fields = ('username', 'email')
     empty_value_display = '-пусто-'
-
-    @admin.display(description='Email подтверждён')
-    def email_confirmed(self, obj):
-        return obj.email_confirmed
-
     list_filter = ('role',)
+
+    add_fieldsets = (
+        (None, {
+            'classes': ('wide',),
+            'fields': ('email', 'username', 'password1', 'password2'),
+        }),
+    )
 
 
 admin.site.register(User, UserAdmin)

@@ -30,6 +30,7 @@ class UserViewSet(viewsets.ModelViewSet):
         permission_classes=[permissions.IsAuthenticated]
     )
     def me(self, request):
+        """Профиль текущего пользователя."""
         if request.method == 'GET':
             serializer = UserSerializer(request.user)
             return Response(serializer.data)
@@ -62,6 +63,7 @@ def _send_confirmation_code(user):
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def signup(request):
+    """Регистрация пользователя или повторная отправка кода подтверждения."""
     username = request.data.get('username')
     email = request.data.get('email')
     if username:
@@ -86,17 +88,6 @@ def signup(request):
     if not serializer.is_valid():
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    validated_data = serializer.validated_data
-
-    existing_user_by_email = (
-        User.objects.filter(email=validated_data['email']).first()
-    )
-    if existing_user_by_email:
-        return Response(
-            {'email': ['Этот email уже используется.']},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
     user = serializer.save()
 
     _send_confirmation_code(user)
@@ -110,6 +101,7 @@ def signup(request):
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def get_jwt_token(request):
+    """Получение JWT-токена по коду подтверждения."""
     serializer = EmailConfirmationSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
 
