@@ -1,11 +1,6 @@
-import re
-
 from rest_framework import serializers
 
 from .models import Role, User
-
-# Регулярное выражение для проверки имени пользователя
-USERNAME_PATTERN = r'^[\w.@+-]+$'
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -29,15 +24,6 @@ class UserCreationSerializer(serializers.ModelSerializer):
             'username': {'required': True},
             'email': {'required': True},
         }
-
-    def validate_username(self, value):
-        if value == 'me':
-            raise serializers.ValidationError('Username "me" запрещён.')
-        if not re.match(USERNAME_PATTERN, value):
-            raise serializers.ValidationError(
-                f'Username должен соответствовать паттерну {USERNAME_PATTERN}'
-            )
-        return value
 
     def create(self, validated_data):
         user = User.objects.create_user(

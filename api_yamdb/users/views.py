@@ -68,7 +68,6 @@ def signup(request):
         user_by_username = User.objects.filter(username=username).first()
         if user_by_username:
             if user_by_username.email == email:
-                # Повторный signup: генерируем новый код и отправляем письмо
                 _send_confirmation_code(user_by_username)
                 return Response(
                     {
