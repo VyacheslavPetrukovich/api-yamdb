@@ -1,7 +1,8 @@
 import re
-from rest_framework import serializers
-from .models import User, Role
 
+from rest_framework import serializers
+
+from .models import Role, User
 
 # Регулярное выражение для проверки имени пользователя
 USERNAME_PATTERN = r'^[\w.@+-]+$'

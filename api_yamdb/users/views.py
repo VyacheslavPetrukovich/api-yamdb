@@ -1,3 +1,4 @@
+from api.permissions import IsAdmin
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
@@ -9,7 +10,6 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken
 
-from api.permissions import IsAdmin
 from .models import User
 from .serializers import (EmailConfirmationSerializer, UserCreationSerializer,
                           UserSerializer)
@@ -47,6 +47,18 @@ class UserViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
 
+def _send_confirmation_code(user):
+    """Генерирует токен и отправляет письмо с кодом подтверждения."""
+    confirmation_code = default_token_generator.make_token(user)
+    send_mail(
+        'Confirmation code',
+        f'Your code: {confirmation_code}',
+        settings.DEFAULT_FROM_EMAIL,
+        [user.email],
+        fail_silently=False,
+    )
+
+
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def signup(request):
@@ -56,6 +68,8 @@ def signup(request):
         user_by_username = User.objects.filter(username=username).first()
         if user_by_username:
             if user_by_username.email == email:
+                # Повторный signup: генерируем новый код и отправляем письмо
+                _send_confirmation_code(user_by_username)
                 return Response(
                     {
                         'email': user_by_username.email,
@@ -86,14 +100,7 @@ def signup(request):
 
     user = serializer.save()
 
-    confirmation_code = default_token_generator.make_token(user)
-    send_mail(
-        'Confirmation code',
-        f'Your code: {confirmation_code}',
-        settings.DEFAULT_FROM_EMAIL,
-        [user.email],
-        fail_silently=False,
-    )
+    _send_confirmation_code(user)
 
     return Response(
         {'email': user.email, 'username': user.username},
