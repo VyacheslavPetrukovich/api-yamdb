@@ -3,7 +3,6 @@ from rest_framework.routers import DefaultRouter
 
 from .views import UserViewSet, get_jwt_token, signup
 
-
 app_name = 'users'
 
 users_router = DefaultRouter()

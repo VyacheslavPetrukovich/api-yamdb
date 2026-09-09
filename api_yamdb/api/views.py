@@ -1,16 +1,15 @@
+from django.db.models import Avg
+from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, mixins, viewsets
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
-from django.shortcuts import get_object_or_404
+from reviews.models import Category, Genre, Review, Title
 
-from reviews.models import Category, Genre, Title, Review
 from .filters import TitleFilter
 from .permissions import IsAdminOrReadOnly, IsAuthorOrModeratorOrAdmin
-from .serializers import (
-    CategorySerializer, GenreSerializer,
-    TitleReadSerializer, TitleWriteSerializer,
-    ReviewSerializer, CommentSerializer,
-)
+from .serializers import (CategorySerializer, CommentSerializer,
+                          GenreSerializer, ReviewSerializer,
+                          TitleReadSerializer, TitleWriteSerializer)
 
 
 class CategoryViewSet(
@@ -42,11 +41,16 @@ class GenreViewSet(
 
 
 class TitleViewSet(viewsets.ModelViewSet):
-    queryset = Title.objects.all()
     permission_classes = (IsAdminOrReadOnly,)
     filter_backends = (DjangoFilterBackend,)
     filterset_class = TitleFilter
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+
+    def get_queryset(self):
+        """Возвращает список произведений с рассчитанным рейтингом."""
+        return Title.objects.annotate(
+            rating=Avg('reviews__score')
+        ).all()
 
     def get_serializer_class(self):
         if self.action in ('create', 'update', 'partial_update'):
@@ -78,11 +82,23 @@ class CommentViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
     def get_queryset(self):
+        title_id = self.kwargs.get('title_id')
         review_id = self.kwargs.get('review_id')
-        review = get_object_or_404(Review, pk=review_id)
+
+        title = get_object_or_404(Title, pk=title_id)
+
+        review = get_object_or_404(Review, pk=review_id, title=title)
+
         return review.comments.all()
 
     def perform_create(self, serializer):
+        title_id = self.kwargs.get('title_id')
         review_id = self.kwargs.get('review_id')
-        review = get_object_or_404(Review, pk=review_id)
-        serializer.save(author=self.request.user, review=review)
+
+        title = get_object_or_404(Title, pk=title_id)
+        review = get_object_or_404(Review, pk=review_id, title=title)
+
+        serializer.save(
+            author=self.request.user,
+            review=review
+        )
